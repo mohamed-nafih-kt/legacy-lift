@@ -1,0 +1,61 @@
+# Node.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Vercel deployment
+.vercel/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production
+.env.production.local
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.DotSettings.user
+appsettings.json
+appsettings.Development.json
+launchSettings.json
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+.history/
+*.code-workspace
+.cursorignore
+.cursorindexingignore
+
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+.history/
+.history/*
+
+# Build artifacts
+dist/
+build/
+*.zip
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+
+# Azure secrets
+.azure

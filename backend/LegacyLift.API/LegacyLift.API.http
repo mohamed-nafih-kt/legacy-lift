@@ -1,0 +1,6 @@
+@LegacyLift.API_HostAddress = http://localhost:5138
+
+GET {{LegacyLift.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
