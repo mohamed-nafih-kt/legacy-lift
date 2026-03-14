@@ -41,11 +41,11 @@ In Azure Portal → your App Service → **Configuration** → **Application set
 
 **Option A: GitHub Actions (recommended)**
 
-Your repo already has `.github/workflows/ci-cd.yml`. In Azure Portal:
+The repo already has `.github/workflows/ci-cd.yml`. In Azure Portal:
 
 1. Go to App Service → **Deployment Center**
 2. Source: **GitHub**
-3. Authorize and select `GokulKannur/legacylift`
+3. Authorize and select `<github-username>/legacylift`
 4. Branch: `main`
 5. Azure will auto-create a GitHub Actions workflow
 

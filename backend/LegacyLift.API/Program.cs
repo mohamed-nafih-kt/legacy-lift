@@ -56,43 +56,34 @@ builder.Services.AddCors(options =>
 builder.Services.AddSignalR();
 
 // ──────────────────────────────────────────────────────────
-// AZURE OPENAI CONFIGURATION
+// OPENAI CONFIGURATION
 // ──────────────────────────────────────────────────────────
-// When you have your Azure OpenAI credentials, uncomment
-// the Semantic Kernel registration below and the agents
-// will use real AI instead of mock responses.
+// Configure OpenAI API for the agents to use real AI.
+// Set OPENAI_API_KEY environment variable.
 // ──────────────────────────────────────────────────────────
 
 Kernel? semanticKernel = null;
 
-var azureEndpoint = builder.Configuration["AzureOpenAI:Endpoint"];
-var azureApiKey = builder.Configuration["AzureOpenAI:ApiKey"];
-var azureDeployment = builder.Configuration["AzureOpenAI:DeploymentName"];
+var openaiApiKey = builder.Configuration["OPENAI_API_KEY"];
+var openaiModel = builder.Configuration["OPENAI_MODEL"] ?? "gpt-4";
 
-if (!string.IsNullOrEmpty(azureEndpoint) && !string.IsNullOrEmpty(azureApiKey))
+if (!string.IsNullOrEmpty(openaiApiKey))
 {
-    // ✅ Azure OpenAI is configured — use real AI
+    // ✅ OpenAI is configured — use real AI
     var kernelBuilder = Kernel.CreateBuilder();
-    kernelBuilder.AddAzureOpenAIChatCompletion(
-        deploymentName: azureDeployment ?? "gpt-5-mini",
-        endpoint: azureEndpoint,
-        apiKey: azureApiKey
+    kernelBuilder.AddOpenAIChatCompletion(
+        modelId: openaiModel,
+        apiKey: openaiApiKey
     );
     semanticKernel = kernelBuilder.Build();
-    Console.WriteLine("✅ Azure OpenAI configured — agents will use real AI");
+    Console.WriteLine("✅ OpenAI configured — agents will use real AI");
 }
 else
 {
-    // ⚠️ No Azure OpenAI — agents will use mock responses
-    Console.WriteLine("⚠️  Azure OpenAI not configured — using mock AI responses");
-    Console.WriteLine("   To enable real AI, add AzureOpenAI settings to appsettings.json:");
-    Console.WriteLine("   {");
-    Console.WriteLine("     \"AzureOpenAI\": {");
-    Console.WriteLine("       \"Endpoint\": \"https://YOUR-RESOURCE.openai.azure.com/\",");
-    Console.WriteLine("       \"ApiKey\": \"YOUR-KEY\",");
-    Console.WriteLine("       \"DeploymentName\": \"gpt-5-mini\"");
-    Console.WriteLine("     }");
-    Console.WriteLine("   }");
+    // ⚠️ No OpenAI — agents will use mock responses
+    Console.WriteLine("⚠️  OpenAI not configured — using mock AI responses");
+    Console.WriteLine("   To enable real AI, set the OPENAI_API_KEY environment variable:");
+    Console.WriteLine("   export OPENAI_API_KEY=your-api-key-here");
 }
 
 // ── Claude Fallback Configuration ──
@@ -113,7 +104,7 @@ else
 // Register fallback settings for agents to access
 builder.Services.AddSingleton(new ModelFallbackSettings
 {
-    PrimaryModel = azureDeployment ?? "mock",
+    PrimaryModel = openaiModel ?? "mock",
     FallbackModel = claudeModel,
     FallbackEnabled = claudeEnabled && !string.IsNullOrEmpty(claudeApiKey),
     ConfidenceThreshold = builder.Configuration.GetValue<double>("ClaudeFallback:ConfidenceThreshold", 0.6),
