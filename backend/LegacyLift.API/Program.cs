@@ -62,21 +62,26 @@ builder.Services.AddSignalR();
 // Set OPENAI_API_KEY environment variable.
 // ──────────────────────────────────────────────────────────
 
-Kernel? semanticKernel = null;
+Kernel? lightKernel = null;
+Kernel? heavyKernel = null;
 
 var openaiApiKey = builder.Configuration["OPENAI_API_KEY"];
-var openaiModel = builder.Configuration["OPENAI_MODEL"] ?? "gpt-4";
+var lightModel = builder.Configuration["OPENAI_MODEL_LIGHT"] ?? "gpt-3.5-turbo";
+var heavyModel = builder.Configuration["OPENAI_MODEL_HEAVY"] ?? "gpt-4";
 
 if (!string.IsNullOrEmpty(openaiApiKey))
 {
-    // ✅ OpenAI is configured — use real AI
-    var kernelBuilder = Kernel.CreateBuilder();
-    kernelBuilder.AddOpenAIChatCompletion(
-        modelId: openaiModel,
-        apiKey: openaiApiKey
-    );
-    semanticKernel = kernelBuilder.Build();
-    Console.WriteLine("✅ OpenAI configured — agents will use real AI");
+    // Create light kernel for simple tasks
+    var lightBuilder = Kernel.CreateBuilder();
+    lightBuilder.AddOpenAIChatCompletion(modelId: lightModel, apiKey: openaiApiKey);
+    lightKernel = lightBuilder.Build();
+
+    // Create heavy kernel for complex tasks
+    var heavyBuilder = Kernel.CreateBuilder();
+    heavyBuilder.AddOpenAIChatCompletion(modelId: heavyModel, apiKey: openaiApiKey);
+    heavyKernel = heavyBuilder.Build();
+
+    Console.WriteLine($"✅ OpenAI configured — light model: {lightModel}, heavy model: {heavyModel}");
 }
 else
 {
@@ -104,7 +109,7 @@ else
 // Register fallback settings for agents to access
 builder.Services.AddSingleton(new ModelFallbackSettings
 {
-    PrimaryModel = openaiModel ?? "mock",
+    PrimaryModel = heavyModel ?? "mock",
     FallbackModel = claudeModel,
     FallbackEnabled = claudeEnabled && !string.IsNullOrEmpty(claudeApiKey),
     ConfidenceThreshold = builder.Configuration.GetValue<double>("ClaudeFallback:ConfidenceThreshold", 0.6),
@@ -112,23 +117,18 @@ builder.Services.AddSingleton(new ModelFallbackSettings
 });
 
 // ── Register agents (they auto-detect mock vs real AI) ──
-// Only register Kernel in DI if it's actually configured (avoids null singleton)
-if (semanticKernel != null)
-{
-    builder.Services.AddSingleton(semanticKernel);
-}
 builder.Services.AddSingleton<DiscoveryAgent>(sp =>
-    new DiscoveryAgent(sp.GetRequiredService<ILogger<DiscoveryAgent>>(), semanticKernel));
+    new DiscoveryAgent(sp.GetRequiredService<ILogger<DiscoveryAgent>>(), lightKernel));
 builder.Services.AddSingleton<StrategyAgent>(sp =>
-    new StrategyAgent(sp.GetRequiredService<ILogger<StrategyAgent>>(), semanticKernel));
+    new StrategyAgent(sp.GetRequiredService<ILogger<StrategyAgent>>(), heavyKernel));
 builder.Services.AddSingleton<RefactorAgent>(sp =>
-    new RefactorAgent(sp.GetRequiredService<ILogger<RefactorAgent>>(), semanticKernel));
+    new RefactorAgent(sp.GetRequiredService<ILogger<RefactorAgent>>(), heavyKernel));
 builder.Services.AddSingleton<TestAgent>(sp =>
-    new TestAgent(sp.GetRequiredService<ILogger<TestAgent>>(), semanticKernel));
+    new TestAgent(sp.GetRequiredService<ILogger<TestAgent>>(), lightKernel));
 builder.Services.AddSingleton<ValidationAgent>(sp =>
-    new ValidationAgent(sp.GetRequiredService<ILogger<ValidationAgent>>(), semanticKernel));
+    new ValidationAgent(sp.GetRequiredService<ILogger<ValidationAgent>>(), lightKernel));
 builder.Services.AddSingleton<SecurityAgent>(sp =>
-    new SecurityAgent(sp.GetRequiredService<ILogger<SecurityAgent>>(), semanticKernel));
+    new SecurityAgent(sp.GetRequiredService<ILogger<SecurityAgent>>(), lightKernel));
 builder.Services.AddSingleton<AgentOrchestrator>();
 
 var app = builder.Build();
